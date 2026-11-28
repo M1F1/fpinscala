@@ -4,7 +4,8 @@ enum LazyList[+A]:
   case Empty
   case Cons(h: () => A, t: () => LazyList[A])
 
-  def toList: List[A] = ???
+  def toList: List[A] =
+    this.foldRight(Nil: List[A])(_ :: _) 
 
   def foldRight[B](z: => B)(f: (A, => B) => B): B = // The arrow `=>` in front of the argument type `B` means that the function `f` takes its second argument by name and may choose not to evaluate it.
     this match
@@ -19,18 +20,35 @@ enum LazyList[+A]:
     case Empty => None
     case Cons(h, t) => if (f(h())) Some(h()) else t().find(f)
 
-  def take(n: Int): LazyList[A] = ???
+  def take(n: Int): LazyList[A] = this match
+    case Cons(h, t) if n > 0 => LazyList.cons(h(), t().take(n - 1))
+    case _ => Empty
 
-  def drop(n: Int): LazyList[A] = ???
+  @annotation.tailrec
+  final def drop(n: Int): LazyList[A] = this match
+    case Cons(_, t) if n > 0 => t().drop(n - 1)
+    case _ => this
 
-  def takeWhile(p: A => Boolean): LazyList[A] = ???
+  def takeWhile(p: A => Boolean): LazyList[A] = this match
+    case Cons(h, t) if p(h()) => LazyList.cons(h(), t().takeWhile(p))
+    case _ => Empty
 
-  def forAll(p: A => Boolean): Boolean = ???
+  def forAll(p: A => Boolean): Boolean = 
+    foldRight(true)((a, b) => p(a) && b)
 
-  def headOption: Option[A] = ???
+  def headOption: Option[A] = 
+    foldRight(None: Option[A])((a, b) => Some(a))
+
 
   // 5.7 map, filter, append, flatmap using foldRight. Part of the exercise is
   // writing your own function signatures.
+  def map[B](f: A => B): LazyList[B] = ???
+
+  def filter(p: A => Boolean): LazyList[A] = ???
+
+  def flatMap[B](f: A => LazyList[B]): LazyList[B] = ???
+
+  def append[B >: A](b: => LazyList[B]): LazyList[B] = ???
 
   def startsWith[B](s: LazyList[B]): Boolean = ???
 
